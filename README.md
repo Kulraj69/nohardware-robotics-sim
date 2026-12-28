@@ -10,6 +10,16 @@ The arm uses analytic inverse kinematics and kinematic links. Dynamic cubes inte
 
 Run `node test-motion.mjs` with Python 3 installed for pose and command tests. Run `node test.js` for classic tasks.
 
+## Motor bench
+
+Open [the bench](bench.html) for a separate one-axis test. The blue lever rotates around the green Z shaft. The amber stop stays fixed. Run Sweep and choose First contact to inspect the interference. Orbit, zoom or use wireframe. Export CSV for angle, surface intersection flag and gravitational holding load.
+
+Choose Moving arm or Fixed stop before importing a local STL (millimetres, up to 5 MB and 100k triangles each). Each mesh is recentered on its axis-aligned bounding box. Use XYZ offsets and Z rotation to place its center relative to the shaft at zero. Orient the shaft along Z in CAD first. Imports are temporary. Reset reloads the example.
+
+This is a geometry screening tool. A BVH checks mesh surface intersections every whole degree, including both endpoints. It can miss enclosed parts and narrow collisions. It does not compute clearance or contact forces. Only the two selected meshes participate. Playback is prescribed and continues through collisions.
+
+Static load magnitude = mass (kg) × 9.80665 × center-of-mass radius (m) × |cos(angle)|. The assembly's center of mass must lie on +X at zero with gravity along −Y. Enter the combined moving mass, radius and available output torque manually. RPM sets playback speed only. Results exclude acceleration, losses, flex, tolerances and heat. Run node test-motor.mjs for model tests.
+
 ## Local profiles and files
 
 Select Create profile to save the current script. Sign in with the same username and password on this browser. Use Save to profile after editing. Profiles are local encrypted storage, not server accounts. Usernames are visible locally. Clearing site data removes saves. There is no password reset. Keep a separate export. Anyone with access to this browser can remove site data. Do not run untrusted Python.

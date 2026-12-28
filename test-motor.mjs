@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {samples,torque,summarize} from './motor.mjs';
+assert.equal(samples(-30,90).length,121);
+assert.throws(()=>samples(10,0));
+assert.throws(()=>samples(-181,0));
+assert(Math.abs(torque(0,250,60)-.14709975)<1e-9);
+assert(torque(90,250,60)<1e-9);
+const r=summarize(samples(-30,90).map(a=>({a,hit:a===32,load:torque(a,250,60)})),.12);
+assert(r.over&&r.peak.a===0&&r.hits[0].a===32);
+console.log('Motor model tests passed');
