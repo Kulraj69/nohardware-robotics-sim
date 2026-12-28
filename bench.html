@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motor bench · NoHardware</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#12191e;color:#edf3f6;font:14px/1.45 system-ui}
+header,nav,.row,label{display:flex;align-items:center;gap:10px}
+header{height:60px;padding:0 20px;border-bottom:1px solid #394349;font-size:16px}b,a,h2{color:#baff64}a{margin-left:auto;text-decoration:none;font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 358px}
+section{position:relative;height:calc(100dvh - 60px);background:radial-gradient(#34444d,#131d23);overflow:hidden}
+article,footer{position:absolute;left:20px;right:20px;pointer-events:none}article{top:20px}footer{bottom:18px;pointer-events:auto;background:#10171beF;padding:14px;border-radius:14px;border:1px solid #435057}
+h1{margin:0;font-size:23px;letter-spacing:-.6px}p{color:#b3c2cc;margin:6px 0 10px;font-size:13px}
+aside{overflow:auto;height:calc(100dvh - 60px);padding:18px;background:#182126}
+h2{font:600 12px monospace;letter-spacing:1.4px;text-transform:uppercase;margin:8px 0 12px}
+hr{border:none;border-top:1px solid #344249;margin:18px 0}
+button,select,input{background:#233139;color:inherit;border:1px solid #485861;border-radius:7px;padding:8px;min-width:0}
+button{cursor:pointer;font-weight:600}button:hover{border-color:#baff64}.go{background:#baff64;color:#101617}
+.row>*{flex:1;min-width:0}label{justify-content:space-between;margin:6px 0;font-size:13px}input[type=number]{width:80px}input[type=range]{accent-color:#baff64;flex:1}
+canvas{display:block;touch-action:none}output{font:14px monospace;min-width:55px}#strip{height:9px;border-radius:4px;display:flex;overflow:hidden;background:#36444b;margin:10px 0}#strip i{flex:1}
+#report,#dims,#readout{font:13px/1.5 monospace;white-space:pre-line;overflow-wrap:anywhere}#report{background:#0e1519;padding:12px;border-radius:7px;margin:10px 0}
+.warn{color:#ff9988}#readout{color:#fff}#pick{max-width:100%}
+@media(max-width:810px){main{display:block}section{height:64dvh;min-height:460px}aside{height:auto}footer{left:8px;right:8px;bottom:8px}header{font-size:14px;padding:0 10px}article{top:10px;left:12px}h1{font-size:19px}nav{gap:5px}button{padding:7px}}
+</style>
+<header><b>◩ NoHardware</b> / Motor bench <a href="./">Robot lab ↗</a></header>
+<main><section id="view"><article><h1>Rotary joint · Z axis</h1><p>Blue arm · Amber stop · Red contact</p><div id="readout">Loading geometry…</div></article>
+<footer><nav><button id="play">▶ Move</button><input type="range" aria-label="Joint angle" id="angle" min="-30" max="90" value="0" step=".1"><output id="deg">0°</output><button class="go" id="scan">Sweep</button></nav>
+<div id="strip"></div><div id="hint">Run a sweep to check every whole degree.</div></footer></section>
+<aside><h2>01 / Inspect parts</h2>
+<div class="row"><select aria-label="Part" id="part"><option>Moving arm</option><option>Fixed stop</option></select><button id="upload">Import STL</button></div>
+<input hidden id="pick" type="file" accept=".stl">
+<p id="dims"></p>
+<div class="row"><button id="focus">Fit view</button><button id="wire">Wireframe</button><button id="reset">Reset demo</button></div>
+<p>Drag to orbit, scroll to zoom. STL units assumed mm. Each mesh is centered on its bounding box. Set its center relative to the shaft at 0°.</p>
+<div class="row" id="offset"></div>
+<label>Rotate mesh around Z (°)<input id="mount" type="number" value="0" min="-360" max="360"></label>
+<hr><h2>02 / Motor travel</h2>
+<div class="row"><label>From °<input id="lo" type="number" value="-30" min="-180" max="179"></label><label>To °<input id="hi" type="number" value="90" min="-179" max="180"></label></div>
+<label>Speed (rpm)<input id="rpm" type="number" value="6" min=".1" max="120" step=".1"></label>
+<hr><h2>03 / Holding load</h2>
+<label>Moving mass (g)<input id="mass" type="number" value="250" min="0" max="100000" step="any"></label>
+<label>Center of mass along +X (mm)<input id="radius" type="number" value="60" min="0" max="10000" step="any"></label>
+<label>Available shaft torque (N·m)<input id="limit" type="number" value=".12" min="0" max="10000" step="any"></label>
+<div id="report" role="status">Preparing example…</div>
+<div class="row"><button id="jump" disabled>First contact</button><button id="csv" disabled>Export CSV</button></div>
+<p>Checks surface intersections between two parts at 1° intervals. Thin features, complete containment and contacts between samples can be missed. Shaft and motor housing are illustrative.</p>
+<p>Static gravity estimate only, with Y up. Enter mass and center of mass manually. Speed controls playback. No inertia, friction, deformation, thermal or electrical model.</p></aside></main>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"}}</script>
+<script type="module">import('./bench.mjs').catch(e=>document.getElementById('readout').textContent='Bench unavailable: '+e.message)</script></html>
