@@ -1,16 +1,16 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NoHardware Robotics Sim</title><style>
 body{margin:0;font-family:system-ui;background:#0b1020;color:#eef}main{display:grid;grid-template-columns:1fr 320px;min-height:100vh}
-canvas{width:100%;height:100vh;display:block;background:radial-gradient(circle at 50% 80%,#1d2b52,#0b1020)}
+*{box-sizing:border-box}canvas{touch-action:none;align-self:center;width:100%;height:auto;display:block;background:radial-gradient(circle at 50% 80%,#1d2b52,#0b1020)}
 aside{padding:18px;background:#121a33}button,input,select{width:100%;margin:6px 0;padding:10px;border-radius:10px;border:1px solid #445;background:#1b2748;color:#fff}
 button{cursor:pointer;background:#315efb;font-weight:700}label{font-size:13px;color:#bcc}.stat{background:#0d1530;padding:10px;border-radius:10px;margin:10px 0}
-@media(max-width:800px){main{grid-template-columns:1fr}canvas{height:65vh}}
+@media(max-width:800px){main{grid-template-columns:1fr}}
 </style></head><body><main>
 <canvas id="c" width="1000" height="760" aria-label="Robot arm simulator"></canvas>
-<aside><h1>NoHardware Robotics</h1><p>No robot? Simulate one. Drag target, pick blocks, drop in bin.</p>
-<label>Task</label><select id="task"><option>Pick &amp; Place</option><option>Reach Target</option><option>Stack Blocks</option></select>
-<label>Gravity <span id="gv"></span></label><input id="gravity" type="range" min="0" max="1800" value="900">
-<label>Arm speed</label><input id="speed" type="range" min="1" max="10" value="5">
+<aside><h1>NoHardware Robotics</h1><p>No robot? Simulate one. Move the red crosshair to guide the arm.</p>
+<label for="task">Task</label><select id="task"><option>Pick &amp; Place</option><option>Reach Target</option><option>Stack Blocks</option></select><p id="goal" aria-live="polite"></p>
+<label for="gravity">Gravity <span id="gv"></span></label><input id="gravity" type="range" min="0" max="1800" value="900">
+<label for="speed">Arm speed</label><input id="speed" type="range" min="1" max="10" value="5">
 <button id="grip">Grip / Release (Space)</button><button id="auto">Auto Pick &amp; Place</button>
 <button id="record">Record Waypoint</button><button id="reset">Reset</button>
 <button id="export">Export Python Code</button><button id="json">Export JSON</button>
@@ -20,44 +20,146 @@ button{cursor:pointer;background:#315efb;font-weight:700}label{font-size:13px;co
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const base={x:300,y:650},lengths=[210,175,125];
 let angles=[-.7,.8,-.2],target={x:620,y:360},held=null,waypoints=[],score=0,auto=null;
-let blocks=[];
-function reset(){blocks=[{x:650,y:650,vx:0,vy:0,r:24,c:'#ffb020',held:false},{x:760,y:650,vx:0,vy:0,r:24,c:'#35d07f',held:false},{x:540,y:650,vx:0,vy:0,r:24,c:'#ff5c8a',held:false}];held=null;score=0;}
+const $=id=>document.getElementById(id);
+const checkpoints=[[490,260],[145,390],[730,470]];
+let blocks,mode,stage;
+function destination(i){
+ if(mode===1)return checkpoints[i];
+ return mode===2?[110,626-48*i]:[110+60*i,626];
+}
+function reset(){
+ mode=$('task').selectedIndex;
+ stage=score=0;
+ auto=held=null;
+ angles=[-.7,.8,-.2];
+ target={x:620,y:360};
+ blocks=[650,760,540].map((x,i)=>({
+  x,y:626,vx:0,vy:0,r:24,c:['#ffb020','#35d07f','#ff5c8a'][i],held:false,placed:false
+ }));
+ $('grip').disabled=mode===1;
+ $('auto').disabled=false;
+ $('goal').textContent=[
+  'Release a block over each blue bay. Filled bays lock in place.',
+  'Touch each blue ring with the wrist in sequence.',
+  'Build the tower from the bottom up. Release above the blue square.'
+ ][mode];
+}
+$('task').onchange=reset;
 reset();
-const bin={x:170,y:650,r:62};
 function end(){return SimCore.fk(angles,lengths,base).at(-1)}
-function grip(){const e=end();if(held){held.held=false;held.vx=0;held.vy=0;held=null;return}
- let b=blocks.map(b=>[Math.hypot(b.x-e.x,b.y-e.y),b]).sort((a,b)=>a[0]-b[0])[0];
- if(b&&b[0]<70){held=b[1];held.held=true;}}
+function grip(){
+ if(mode===1)return;
+ if(held){
+  const [x,y]=destination(stage);
+  if(Math.abs(held.x-x)<=24 && Math.abs(held.y-y)<=10)held.y=y;
+  held.held=false;
+  held.vx=held.vy=0;
+  held=null;
+  return;
+ }
+ const e=end();
+ const distance=b=>Math.hypot(b.x-e.x,b.y-e.y-28);
+ const b=blocks.filter(b=>!b.placed).sort((a,b)=>distance(a)-distance(b))[0];
+ if(b&&distance(b)<48){held=b;b.held=true}
+}
+function advance(){
+ if(++stage===3){
+  auto=null;
+  $('auto').disabled=true;
+  $('goal').textContent='Complete • 300/300. Reset to try again.';
+ }
+ score=stage*100;
+}
+function simulate(dt,g){
+ const e=end();
+ if(mode===1){
+  if(stage<3){
+   const [x,y]=destination(stage);
+   if(Math.hypot(e.x-x,e.y-y)<16){auto=null;advance()}
+  }
+  return;
+ }
+ for(const b of blocks){
+  if(b.placed)continue;
+  if(b.held){
+   b.x=e.x;b.y=Math.min(626,e.y+28);b.vx=b.vy=0;
+   continue;
+  }
+  const [x,y]=destination(stage);
+  const aligned=Math.abs(b.x-x)<=24 && b.y<=y;
+  SimCore.stepObject(b,dt,g,aligned?y:626);
+  if(aligned&&b.y===y&&b.vy===0){
+   b.x=x;b.placed=true;advance();
+  }
+ }
+}
 function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;a.click()}
-document.getElementById('grip').onclick=grip;
+document.getElementById('grip').onclick=()=>{auto=null;grip()};
 document.getElementById('reset').onclick=reset;
 document.getElementById('record').onclick=()=>waypoints.push(angles.slice());
 document.getElementById('export').onclick=()=>download('robot_waypoints.py',SimCore.exportPython(waypoints.length?waypoints:[angles]));
-document.getElementById('json').onclick=()=>download('robot_waypoints.json',JSON.stringify({lengths,waypoints},null,2));
-document.getElementById('auto').onclick=()=>{const b=blocks.find(b=>!SimCore.scoreTask(b,bin).success)||blocks[0];auto=[{x:b.x,y:b.y-10,a:'grip'},{x:b.x,y:300},{x:bin.x,y:430},{x:bin.x,y:600,a:'grip'},{x:520,y:300}];};
+document.getElementById('json').onclick=()=>download('robot_waypoints.json',JSON.stringify({lengths,waypoints:waypoints.length?waypoints:[angles]},null,2));
+$('auto').onclick=()=>{
+ if(auto){auto=null;return}
+ if(stage===3)return;
+ const [x,y]=destination(stage);
+ auto=[];
+ if(mode!==1){
+  if(!held){
+   const b=blocks.find(b=>!b.placed);
+   auto.push({x:b.x,y:b.y-28,action:'pick'});
+  }
+  auto.push({x:520,y:355},{x,y:y-28,action:'drop'});
+ }else auto.push({x,y});
+};
 let drag=false;
 function pos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}}
-cv.onpointerdown=e=>{drag=true;target=pos(e)};cv.onpointermove=e=>{if(drag)target=pos(e)};onpointerup=()=>drag=false;
-onkeydown=e=>{const s=18;if(e.key==='ArrowLeft')target.x-=s;if(e.key==='ArrowRight')target.x+=s;if(e.key==='ArrowUp')target.y-=s;if(e.key==='ArrowDown')target.y+=s;if(e.code==='Space'){e.preventDefault();grip()}if(e.key==='r')waypoints.push(angles.slice())};
+cv.onpointerdown=e=>{auto=null;cv.setPointerCapture(e.pointerId);drag=true;target=pos(e)};cv.onpointermove=e=>{if(drag)target=pos(e)};cv.onpointercancel=window.onpointerup=()=>drag=false;
+onkeydown=e=>{if(['INPUT','SELECT'].includes(e.target.tagName))return;
+ if(e.key.startsWith('Arrow')){auto=null;e.preventDefault()}
+ const s=18;if(e.key==='ArrowLeft')target.x-=s;if(e.key==='ArrowRight')target.x+=s;if(e.key==='ArrowUp')target.y-=s;if(e.key==='ArrowDown')target.y+=s;if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat){auto=null;grip()}}if(e.key==='r')waypoints.push(angles.slice())};
 let last=performance.now();
 function frame(now){const dt=Math.min(.033,(now-last)/1000);last=now;
- if(auto&&auto.length){const w=auto[0];target={x:w.x,y:w.y};if(Math.hypot(end().x-w.x,end().y-w.y)<18){if(w.a)grip();auto.shift();}}
- const sol=SimCore.ik(target,lengths,base,angles),speed=+document.getElementById('speed').value;
+ const w=auto?.[0];
+ if(w)target={x:w.x,y:w.y};
+ let sol=SimCore.ik(target,lengths,base,angles);
+ if(sol.error>4&&sol.reachable){
+  const alternate=SimCore.ik(target,lengths,base);
+  if(alternate.error<sol.error)sol=alternate;
+ }
+ const speed=+$('speed').value;
  angles=angles.map((a,i)=>a+(sol.angles[i]-a)*Math.min(1,dt*speed));
  const g=+document.getElementById('gravity').value;document.getElementById('gv').textContent=g;
- blocks.forEach(b=>{if(b.held){const e=end();b.x=e.x;b.y=e.y+28;b.vx=b.vy=0}else SimCore.stepObject(b,dt,g,650)});
- score=blocks.filter(b=>SimCore.scoreTask(b,bin).success).length*100;
+ simulate(dt,g);
+ const e=end();
+ if(w&&auto&&Math.hypot(e.x-w.x,e.y-w.y)<(w.action?2:12)){
+  if(w.action==='pick'&&!held)grip();
+  if(w.action==='drop'&&held){
+   grip();
+   simulate(0,g);
+  }
+  auto?.shift();
+  if(!auto?.length)auto=null;
+ }
+ $('auto').textContent=auto?'Stop demo':'Demo next step';
  draw(sol);requestAnimationFrame(frame);}
 function draw(sol){ctx.clearRect(0,0,1000,760);
  ctx.fillStyle='#26345e';ctx.fillRect(0,650,1000,110);
- ctx.strokeStyle='#7aa2ff';ctx.lineWidth=4;ctx.strokeRect(bin.x-55,590,110,70);ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.fillText('BIN',bin.x-20,580);
- blocks.forEach(b=>{ctx.fillStyle=b.c;ctx.beginPath();ctx.roundRect(b.x-b.r,b.y-b.r,b.r*2,b.r*2,8);ctx.fill();});
+ ctx.strokeStyle='#7aa2ff';ctx.lineWidth=4;
+ if(stage<3){
+  const [x,y]=destination(stage);
+  if(mode===1){ctx.beginPath();ctx.arc(x,y,16,0,7);ctx.stroke()}
+  else ctx.strokeRect(x-26,y-26,52,52);
+ }
+ ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';
+ ctx.fillText($('task').value+'   '+stage+' / 3',28,42);
+ if(mode!==1)blocks.forEach(b=>{ctx.fillStyle=b.c;ctx.beginPath();ctx.roundRect(b.x-b.r,b.y-b.r,b.r*2,b.r*2,8);ctx.fill();});
  const pts=SimCore.fk(angles,lengths,base);
  ctx.lineCap='round';for(let i=0;i<3;i++){ctx.strokeStyle=['#e8eefc','#8fb0ff','#315efb'][i];ctx.lineWidth=28-i*5;ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[i+1].x,pts[i+1].y);ctx.stroke();}
  pts.forEach(p=>{ctx.fillStyle='#ffb020';ctx.beginPath();ctx.arc(p.x,p.y,13,0,7);ctx.fill();});
  const e=pts.at(-1);ctx.strokeStyle='#fff';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(e.x-18,e.y+8);ctx.lineTo(e.x-6,e.y+34);ctx.moveTo(e.x+18,e.y+8);ctx.lineTo(e.x+6,e.y+34);ctx.stroke();
  ctx.strokeStyle='#ff3355';ctx.lineWidth=4;ctx.beginPath();ctx.arc(target.x,target.y,20,0,7);ctx.moveTo(target.x-28,target.y);ctx.lineTo(target.x+28,target.y);ctx.moveTo(target.x,target.y-28);ctx.lineTo(target.x,target.y+28);ctx.stroke();
- document.getElementById('status').innerHTML=`Score <b>${score}/300</b><br>IK error ${sol.error.toFixed(1)}px ${sol.reachable?'':'• unreachable'}<br>Angles ${angles.map(a=>a.toFixed(2)).join(', ')}<br>Waypoints ${waypoints.length} • ${held?'Holding block':'Gripper empty'}`;
+ document.getElementById('status').innerHTML=`Score <b>${score}/300</b><br>Wrist error ${Math.hypot(e.x-target.x,e.y-target.y).toFixed(1)}px ${sol.reachable?'':'• unreachable'}<br>Angles ${angles.map(a=>a.toFixed(2)).join(', ')}<br>Waypoints ${waypoints.length} • ${held?'Holding block':'Gripper empty'}`;
 }
 requestAnimationFrame(frame);
 </script></body></html>
