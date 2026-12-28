@@ -10,6 +10,14 @@ The arm uses analytic inverse kinematics and kinematic links. Dynamic cubes inte
 
 Run `node test-motion.mjs` with Python 3 installed for pose and command tests. Run `node test.js` for classic tasks.
 
+## Local profiles and files
+
+Select Create profile to save the current script. Sign in with the same username and password on this browser. Use Save to profile after editing. Profiles are local encrypted storage, not server accounts. Usernames are visible locally. Clearing site data removes saves. There is no password reset. Keep a separate export. Anyone with access to this browser can remove site data. Do not run untrusted Python.
+
+Import or drop a UTF-8 .py script, a .json project or command array, or a .csv file (up to 256 KiB). Example JSON: [[12,5,-26],"grip",[12,32,-26],"release"]. CSV accepts an optional x,y,z header followed by numeric triples or a single grip or release per line. XYZ units are cm, Y is height. Classic joint angles and CAD files are unsupported. Import replaces the editor without running code. Downloads are unencrypted.
+
+Run node test-projects.mjs on Node 22+ for import and local encryption tests.
+
 ## Classic 2D
 
 
