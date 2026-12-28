@@ -5,13 +5,29 @@
 *{box-sizing:border-box}body{margin:0;background:#101517;color:#eff4f3;font:14px system-ui}header,.row,label{display:flex;align-items:center;gap:10px}header{height:62px;padding:0 24px;border-bottom:1px solid #343c40;font-size:18px;letter-spacing:-.5px}header b{color:#baff64}a{margin-left:auto;color:#bdcaca;font-size:14px}
 main{display:grid;grid-template-columns:1fr 350px}section{position:relative;height:calc(100dvh - 62px);min-width:0;background:#20292f}canvas{display:block;touch-action:none}article,footer{position:absolute;left:24px;pointer-events:none}article{top:22px}footer{bottom:20px;background:#101517dc;padding:12px;border-radius:9px;font:12px monospace}small,h2{font:600 11px monospace;letter-spacing:1.6px;text-transform:uppercase;color:#baff64}h1{font-size:26px;letter-spacing:-1px;margin:6px 0}aside{padding:20px;max-height:calc(100dvh - 62px);overflow:auto;border-left:1px solid #343c40}h2{margin:16px 0}p{color:#aab9bd;margin:8px 0 14px;line-height:1.5}button,textarea{border:1px solid #384448;border-radius:8px;color:inherit;background:#212a2f;padding:11px;font:bold 13px system-ui}button{cursor:pointer;flex:1}button:hover{border-color:#baff64}.go{color:#101517;background:#baff64}label{font:13px monospace;height:36px}input{flex:1;min-width:0;accent-color:#baff64}output{width:50px;text-align:right}textarea{width:100%;background:#090f12;color:#cde8ef;font:13px/1.6 monospace;resize:vertical;margin-bottom:10px}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#baff64;max-height:110px;overflow:auto}hr{border:0;border-top:1px solid #343c40;margin:22px 0}
 @media(max-width:780px){main{display:block}section{height:55dvh;min-height:350px}aside{max-height:none}article,footer{left:12px}article{top:10px}footer{bottom:8px}h1{font-size:19px}header{padding:12px}}
+body{background:#101417;color:#e7ecef}header{height:64px;background:#141a1e;gap:16px}header strong{font-weight:650;letter-spacing:-.7px}header b{display:inline-grid;place-items:center;background:#baff64;color:#101517;padding:5px 8px;border-radius:8px;margin-right:6px}header button{flex:none}a{text-decoration:none;font-size:13px}main{grid-template-columns:minmax(0,1fr) 384px}
+section{height:calc(100dvh - 64px);background:radial-gradient(ellipse at 48% 46%,#34434b,#161e24 78%)}
+article{top:26px;left:28px}h1{font-size:clamp(21px,2vw,32px);letter-spacing:-1px}#score{color:#baff64;font:13px monospace}
+aside{background:#161c20;max-height:calc(100dvh - 64px);padding:18px 20px}
+button{padding:10px 12px;font-size:13px;white-space:nowrap}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #baff64}
+nav{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);display:flex;background:#101517e8;gap:6px;padding:6px;border:1px solid #47535a;border-radius:14px}
+footer{bottom:88px;left:50%;transform:translateX(-50%);white-space:nowrap;background:none;color:#b9c8d1}
+h2{margin:4px 0 12px}label{gap:14px}label:first-child{color:#ff9876}label:nth-child(2){color:#baff64}label:nth-child(3){color:#77cbff}output{background:#0f1417;padding:6px;border-radius:5px}
+#status{flex:1.4;margin:0;font:12px monospace}#notice{color:#bfd1da;margin:10px 0;font:12px monospace;overflow-wrap:anywhere}
+hr{margin:18px 0}textarea{padding:14px;tab-size:4;border-color:#40515b;font-size:13px;line-height:1.55}p,details{font-size:13px;color:#acbdc5}summary{cursor:pointer}details{margin-top:12px;line-height:1.6}
+#files{gap:6px;margin-bottom:10px}#files button{font-size:12px;padding:8px 5px}dialog{background:#192126;color:inherit;border:1px solid #46555f;border-radius:16px;width:min(400px,94vw);padding:24px}dialog::backdrop{background:#04090bbf;backdrop-filter:blur(5px)}
+form label{height:auto;margin:14px 0;color:#fff!important;font:14px system-ui}form input:not([type=checkbox]){width:100%;background:#101417;color:white;padding:10px;border:1px solid #52636a;border-radius:6px}
+#error{color:#ffad8a}#create{flex:0 0 auto}
+@media(max-width:880px){main{display:block}section{height:56dvh;min-height:400px}aside{max-height:none}header{gap:8px;padding:10px;font-size:15px}header button{max-width:38vw;overflow:hidden;text-overflow:ellipsis}article{left:16px;top:14px}nav{bottom:10px}footer{bottom:64px}h1{font-size:20px}}
 </style>
-<header><b>◩</b> NoHardware <a href="classic.html">Classic 2D ↗</a></header>
-<main><section id="view"><article><small>01 / Transfer</small><h1>Move the cubes to the green pad</h1><span id="score">0 / 3 settled</span></article><footer id="hud">Loading 3D engine…</footer></section>
-<aside><div class="row"><button id="demo" class="go">▶ Play demo</button><button id="reset">Reset</button></div>
-<h2>Tool position · cm</h2><div id="axes"></div><p>Y is height. Drag to orbit, scroll to zoom.</p>
-<div class="row"><button id="grip">Grip</button><button id="stop">Stop</button></div><pre id="status" role="status">Ready</pre>
-<hr><h2>Python playground</h2>
+<header><strong><b>◩</b>NoHardware</strong><a href="classic.html">Classic 2D ↗</a><button id="account">Sign in</button></header>
+<main><section id="view"><article><small>Lab 01 / Pick &amp; place</small><h1>Move the cubes to the green pad</h1><span id="score">0 / 3 settled</span></article><footer id="hud">Loading 3D engine…</footer>
+<nav><button id="demo" class="go">▶ Play demo</button><button id="stop">■ Stop</button><button id="reset">↻ Reset</button></nav></section>
+<aside><h2>Tool position · cm</h2><div id="axes"></div><p>Y controls height. Drag to orbit, scroll to zoom.</p>
+<div class="row"><button id="grip">Grip</button><pre id="status" role="status">Ready</pre></div>
+<hr><h2>Python workspace</h2>
+<div class="row" id="files"><button id="import">↑ Import</button><button id="save">↓ .py</button><button id="json">↓ .json</button><button id="example">Example</button></div>
+<input hidden type="file" id="file" accept=".py,.csv,.json">
 <textarea id="code" spellcheck="false" aria-label="Python program" rows="10"># Move the three cubes
 for z in [-26, 0, 26]:
     move(12, 32, z)
@@ -22,10 +38,27 @@ for z in [-26, 0, 26]:
     move(45, 8, z)
     release()
     move(45, 32, z)</textarea>
-<div class="row"><button id="run" class="go">Run Python</button><button id="save">Save .py</button></div>
-<p>Run resets the scene. Python builds a motion queue before playback. Only run trusted code. First run downloads Python.</p>
-<pre id="log"></pre></aside></main>
+<div class="row"><button id="run" class="go">▶ Run Python</button><button id="store">Create profile</button></div>
+<div id="notice" role="status">Guest · Drop .py, .json or .csv here</div>
+<pre id="log"></pre>
+<details><summary>File formats &amp; controls</summary>
+<p>Import one file up to 256 KB. Review scripts before running. Run resets the scene and downloads Python on first use. Only run trusted code.</p>
+Python uses move(x,y,z), grip() and release(). CSV accepts one XYZ position or action per line. JSON accepts an exported script or a command array.
+<pre>CSV            JSON
+x,y,z          [[12,5,-26],
+12,5,-26        "grip"]
+grip</pre>
+Coordinates in cm. Up to 500 commands. Downloads contain plaintext scripts.</details></aside></main>
+<dialog id="auth"><form id="login">
+<h2>Local profile</h2><p>One encrypted script per profile in this browser. No cloud sync or password recovery. Export a copy before clearing site data.</p>
+<label>Username<input id="user" required autocomplete="username" pattern="[a-zA-Z0-9_]{1,24}" title="1–24 letters, numbers or underscores"></label>
+<label>Password<input id="password" type="password" required minlength="12" placeholder="12+ characters"></label>
+<label><input type="checkbox" id="create">Create a profile with the current script</label>
+<p id="error" role="alert"></p>
+<div class="row"><button type="button" onclick="this.closest('dialog').close()">Cancel</button><button class="go" id="submit">Sign in</button></div>
+</form></dialog>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"}}</script>
+<script type="module" src="./workspace.mjs"></script>
 <script type="module">
 import('./lab.mjs').catch(e=>document.querySelector('#hud').textContent='3D unavailable • Check WebGL and CDN access. '+e.message)
 </script></html>
