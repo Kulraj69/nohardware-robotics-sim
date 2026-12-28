@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {derive,random,seal,unlock,parseFile} from './projects.mjs';
+const source='move(12, 5, -26)\ngrip()';
+for(const [file,data] of [['a.py',source],['a.csv','x,y,z\r\n12,5,-26\r\ngrip'],['a.json','[[12,5,-26],"grip"]'],['a.json',JSON.stringify({format:'nohardware-1',python:source})]])assert.equal(parseFile(file,data),source);
+for(const bad of ['a,,b','0,1,4','0,10,','0,10,0\n'.repeat(501)])assert.throws(()=>parseFile('x.csv',bad));
+assert.throws(()=>parseFile('x.py','x'.repeat(262145)));
+const salt=random(16),key=await derive('test password',salt),raw=await seal('demo',key,salt,source);
+assert.equal((await unlock('demo','test password',raw)).source,source);
+assert(!raw.includes(source));
+await assert.rejects(unlock('demo','wrong',raw));
+await assert.rejects(unlock('other','test password',raw));
+console.log('Imports and encrypted profile tests passed');
