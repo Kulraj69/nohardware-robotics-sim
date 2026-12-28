@@ -8,7 +8,7 @@ console.log('all tests pass',sol);
 
 // Exercise the real page loop without a DOM dependency.
 const vm=require('node:vm');
-const script=require('node:fs').readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0];
+const script=require('node:fs').readFileSync('classic.html','utf8').split('<script>')[1].split('</script>')[0];
 const canvas=new Proxy({},{get:()=>()=>{}});
 for(const [speed,gravity] of [[1,0],[5,900],[10,1800]])
 for(const selectedIndex of [0,1,2]){
