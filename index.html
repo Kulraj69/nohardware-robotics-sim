@@ -1,0 +1,63 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NoHardware Robotics Sim</title><style>
+body{margin:0;font-family:system-ui;background:#0b1020;color:#eef}main{display:grid;grid-template-columns:1fr 320px;min-height:100vh}
+canvas{width:100%;height:100vh;display:block;background:radial-gradient(circle at 50% 80%,#1d2b52,#0b1020)}
+aside{padding:18px;background:#121a33}button,input,select{width:100%;margin:6px 0;padding:10px;border-radius:10px;border:1px solid #445;background:#1b2748;color:#fff}
+button{cursor:pointer;background:#315efb;font-weight:700}label{font-size:13px;color:#bcc}.stat{background:#0d1530;padding:10px;border-radius:10px;margin:10px 0}
+@media(max-width:800px){main{grid-template-columns:1fr}canvas{height:65vh}}
+</style></head><body><main>
+<canvas id="c" width="1000" height="760" aria-label="Robot arm simulator"></canvas>
+<aside><h1>NoHardware Robotics</h1><p>No robot? Simulate one. Drag target, pick blocks, drop in bin.</p>
+<label>Task</label><select id="task"><option>Pick &amp; Place</option><option>Reach Target</option><option>Stack Blocks</option></select>
+<label>Gravity <span id="gv"></span></label><input id="gravity" type="range" min="0" max="1800" value="900">
+<label>Arm speed</label><input id="speed" type="range" min="1" max="10" value="5">
+<button id="grip">Grip / Release (Space)</button><button id="auto">Auto Pick &amp; Place</button>
+<button id="record">Record Waypoint</button><button id="reset">Reset</button>
+<button id="export">Export Python Code</button><button id="json">Export JSON</button>
+<div class="stat" id="status"></div><p>Controls: drag red target • arrows move • Space grip • R record</p>
+<p>Physics-ish: CCD inverse kinematics, joint limits, gravity, bounce, friction, gripper grasp radius.</p></aside></main>
+<script src="sim-core.js"></script><script>
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const base={x:300,y:650},lengths=[210,175,125];
+let angles=[-.7,.8,-.2],target={x:620,y:360},held=null,waypoints=[],score=0,auto=null;
+let blocks=[];
+function reset(){blocks=[{x:650,y:650,vx:0,vy:0,r:24,c:'#ffb020',held:false},{x:760,y:650,vx:0,vy:0,r:24,c:'#35d07f',held:false},{x:540,y:650,vx:0,vy:0,r:24,c:'#ff5c8a',held:false}];held=null;score=0;}
+reset();
+const bin={x:170,y:650,r:62};
+function end(){return SimCore.fk(angles,lengths,base).at(-1)}
+function grip(){const e=end();if(held){held.held=false;held.vx=0;held.vy=0;held=null;return}
+ let b=blocks.map(b=>[Math.hypot(b.x-e.x,b.y-e.y),b]).sort((a,b)=>a[0]-b[0])[0];
+ if(b&&b[0]<70){held=b[1];held.held=true;}}
+function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));a.download=name;a.click()}
+document.getElementById('grip').onclick=grip;
+document.getElementById('reset').onclick=reset;
+document.getElementById('record').onclick=()=>waypoints.push(angles.slice());
+document.getElementById('export').onclick=()=>download('robot_waypoints.py',SimCore.exportPython(waypoints.length?waypoints:[angles]));
+document.getElementById('json').onclick=()=>download('robot_waypoints.json',JSON.stringify({lengths,waypoints},null,2));
+document.getElementById('auto').onclick=()=>{const b=blocks.find(b=>!SimCore.scoreTask(b,bin).success)||blocks[0];auto=[{x:b.x,y:b.y-10,a:'grip'},{x:b.x,y:300},{x:bin.x,y:430},{x:bin.x,y:600,a:'grip'},{x:520,y:300}];};
+let drag=false;
+function pos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}}
+cv.onpointerdown=e=>{drag=true;target=pos(e)};cv.onpointermove=e=>{if(drag)target=pos(e)};onpointerup=()=>drag=false;
+onkeydown=e=>{const s=18;if(e.key==='ArrowLeft')target.x-=s;if(e.key==='ArrowRight')target.x+=s;if(e.key==='ArrowUp')target.y-=s;if(e.key==='ArrowDown')target.y+=s;if(e.code==='Space'){e.preventDefault();grip()}if(e.key==='r')waypoints.push(angles.slice())};
+let last=performance.now();
+function frame(now){const dt=Math.min(.033,(now-last)/1000);last=now;
+ if(auto&&auto.length){const w=auto[0];target={x:w.x,y:w.y};if(Math.hypot(end().x-w.x,end().y-w.y)<18){if(w.a)grip();auto.shift();}}
+ const sol=SimCore.ik(target,lengths,base,angles),speed=+document.getElementById('speed').value;
+ angles=angles.map((a,i)=>a+(sol.angles[i]-a)*Math.min(1,dt*speed));
+ const g=+document.getElementById('gravity').value;document.getElementById('gv').textContent=g;
+ blocks.forEach(b=>{if(b.held){const e=end();b.x=e.x;b.y=e.y+28;b.vx=b.vy=0}else SimCore.stepObject(b,dt,g,650)});
+ score=blocks.filter(b=>SimCore.scoreTask(b,bin).success).length*100;
+ draw(sol);requestAnimationFrame(frame);}
+function draw(sol){ctx.clearRect(0,0,1000,760);
+ ctx.fillStyle='#26345e';ctx.fillRect(0,650,1000,110);
+ ctx.strokeStyle='#7aa2ff';ctx.lineWidth=4;ctx.strokeRect(bin.x-55,590,110,70);ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.fillText('BIN',bin.x-20,580);
+ blocks.forEach(b=>{ctx.fillStyle=b.c;ctx.beginPath();ctx.roundRect(b.x-b.r,b.y-b.r,b.r*2,b.r*2,8);ctx.fill();});
+ const pts=SimCore.fk(angles,lengths,base);
+ ctx.lineCap='round';for(let i=0;i<3;i++){ctx.strokeStyle=['#e8eefc','#8fb0ff','#315efb'][i];ctx.lineWidth=28-i*5;ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[i+1].x,pts[i+1].y);ctx.stroke();}
+ pts.forEach(p=>{ctx.fillStyle='#ffb020';ctx.beginPath();ctx.arc(p.x,p.y,13,0,7);ctx.fill();});
+ const e=pts.at(-1);ctx.strokeStyle='#fff';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(e.x-18,e.y+8);ctx.lineTo(e.x-6,e.y+34);ctx.moveTo(e.x+18,e.y+8);ctx.lineTo(e.x+6,e.y+34);ctx.stroke();
+ ctx.strokeStyle='#ff3355';ctx.lineWidth=4;ctx.beginPath();ctx.arc(target.x,target.y,20,0,7);ctx.moveTo(target.x-28,target.y);ctx.lineTo(target.x+28,target.y);ctx.moveTo(target.x,target.y-28);ctx.lineTo(target.x,target.y+28);ctx.stroke();
+ document.getElementById('status').innerHTML=`Score <b>${score}/300</b><br>IK error ${sol.error.toFixed(1)}px ${sol.reachable?'':'• unreachable'}<br>Angles ${angles.map(a=>a.toFixed(2)).join(', ')}<br>Waypoints ${waypoints.length} • ${held?'Holding block':'Gripper empty'}`;
+}
+requestAnimationFrame(frame);
+</script></body></html>
