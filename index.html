@@ -57,8 +57,8 @@ Coordinates in cm. Up to 500 commands. Downloads contain plaintext scripts.</det
 <p id="error" role="alert"></p>
 <div class="row"><button type="button" onclick="this.closest('dialog').close()">Cancel</button><button class="go" id="submit">Sign in</button></div>
 </form></dialog>
-<script type="module" src="./workspace.mjs"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"}}</script>
+<script type="module" src="./workspace.mjs"></script>
 <script type="module">
 import('./lab.mjs').catch(e=>document.querySelector('#hud').textContent='3D unavailable • Check WebGL and CDN access. '+e.message)
 </script></html>
