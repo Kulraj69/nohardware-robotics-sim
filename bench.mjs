@@ -1,7 +1,7 @@
 import * as T from 'three';
-import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/controls/OrbitControls.js';
-import {STLLoader} from 'https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/loaders/STLLoader.js';
-import {MeshBVH} from 'https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js';
+import {OrbitControls} from './vendor/three/OrbitControls.js';
+import {STLLoader} from './vendor/three/STLLoader.js';
+import {MeshBVH} from './vendor/three-mesh-bvh.mjs';
 import {samples,torque,summarize} from './motor.mjs';
 const $=id=>document.getElementById(id),val=id=>$(id).valueAsNumber,rad=T.MathUtils.degToRad;
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(39,1,.1,100000);
@@ -134,8 +134,10 @@ $('csv').onclick=()=>{
  const csv=['angle_deg,surface_contact,static_Nm',...rows.map(r=>[r.a,+r.hit,r.load].join(','))].join('\n');
  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='motor-sweep.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
+let framed=false;
 new ResizeObserver(()=>{
- const {clientWidth:w,clientHeight:h}=$('view');cam.aspect=w/h;renderer.setSize(w,h);fit();
+ const {clientWidth:w,clientHeight:h}=$('view');cam.aspect=w/h;cam.updateProjectionMatrix();renderer.setSize(w,h);
+ if(!framed){framed=true;fit()}
 }).observe($('view'));
 let last=performance.now(),angle=0;
 $('angle').addEventListener('change',()=>angle=val('angle'));

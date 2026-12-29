@@ -17,4 +17,19 @@ export function validate(plan){
  }
  return plan;
 }
-export const demo=[-26,0,26].flatMap(z=>[[12,32,z],[12,5,z],'grip',[12,32,z],[45,32,z],[45,8,z],'release',[45,32,z]]);
+export const standard=[[12,5,-26],[12,5,0],[12,5,26]];
+// Pick each cube from its starting point and place it in its own lane on the pad.
+export function transfer(cubes){
+ return cubes.flatMap(([x,y,z],i)=>{
+  const lane=(i-1)*26;
+  return [[x,32,z],[x,y,z],'grip',[x,32,z],[45,32,lane],[45,8,lane],'release',[45,32,lane]];
+ });
+}
+// Random starts left of the pad, spaced so the open gripper fits around each cube.
+export function shuffle(random=Math.random){
+ const pick=(lo,hi)=>Math.round((lo+(hi-lo)*random())*10)/10;
+ for(;;){
+  const c=[0,1,2].map(()=>[pick(0,22),5,pick(-32,32)]);
+  if(c.every((a,i)=>c.slice(i+1).every(b=>Math.abs(a[2]-b[2])>=15)))return c;
+ }
+}

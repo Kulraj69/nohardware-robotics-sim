@@ -1,20 +1,17 @@
-onmessage=async ({data})=>{
- try{
-  const base='https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
-  importScripts(base+'pyodide.js');
-  const py=await loadPyodide({indexURL:base});
-  py.globals.set('source',data);
-  const result=await py.runPythonAsync(`
-import json, io, contextlib
-commands = []
-def move(x,y,z): commands.append([x,y,z])
-def grip(): commands.append("grip")
-def release(): commands.append("release")
-output = io.StringIO()
-with contextlib.redirect_stdout(output):
-    exec(source)
-json.dumps([commands,output.getvalue()[:4000]], allow_nan=False)
-`);
-  postMessage({result});
- }catch(e){postMessage({error:String(e)})}
+// Loads Python once, then runs a single program. The page replaces this worker after each run.
+const ready=(async()=>{
+ const base=new URL('vendor/pyodide/',location.href).href;
+ importScripts(base+'pyodide.js');
+ const [py,api]=await Promise.all([loadPyodide({indexURL:base}),fetch('robot.py').then(r=>{
+  if(!r.ok)throw Error('robot.py is missing');
+  return r.text();
+ })]);
+ py.runPython(api);
+ return py.globals.get('run_program');
+})();
+ready.then(()=>postMessage({ready:true}),e=>postMessage({failed:String(e)}));
+onmessage=async({data})=>{
+ const run=await ready;
+ try{postMessage({result:run(data.source,data.state)})}
+ catch(e){postMessage({result:JSON.stringify({commands:[],lines:[],output:'',error:String(e)})})}
 };

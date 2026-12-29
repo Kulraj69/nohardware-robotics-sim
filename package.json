@@ -1,0 +1,9 @@
+{
+  "name": "nohardware-robotics-sim",
+  "private": true,
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "test": "node test.js && node test-motion.mjs && node test-physics.mjs && node test-motor.mjs && node test-projects.mjs"
+  }
+}

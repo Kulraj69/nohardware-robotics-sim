@@ -42,5 +42,5 @@ canvas{display:block;touch-action:none}output{font:14px monospace;min-width:55px
 <div class="row"><button id="jump" disabled>First contact</button><button id="csv" disabled>Export CSV</button></div>
 <p>Checks surface intersections between two parts at 1° intervals. Thin features, complete containment and contacts between samples can be missed. Shaft and motor housing are illustrative.</p>
 <p>Static gravity estimate only, with Y up. Enter mass and center of mass manually. Speed controls playback. No inertia, friction, deformation, thermal or electrical model.</p></aside></main>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
 <script type="module">import('./bench.mjs').catch(e=>document.getElementById('readout').textContent='Bench unavailable: '+e.message)</script></html>

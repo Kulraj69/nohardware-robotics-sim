@@ -18,32 +18,33 @@ hr{margin:18px 0}textarea{padding:14px;tab-size:4;border-color:#40515b;font-size
 #files{gap:6px;margin-bottom:10px}#files button{font-size:12px;padding:8px 5px}dialog{background:#192126;color:inherit;border:1px solid #46555f;border-radius:16px;width:min(400px,94vw);padding:24px}dialog::backdrop{background:#04090bbf;backdrop-filter:blur(5px)}
 form label{height:auto;margin:14px 0;color:#fff!important;font:14px system-ui}form input:not([type=checkbox]){width:100%;background:#101417;color:white;padding:10px;border:1px solid #52636a;border-radius:6px}
 #error{color:#ffad8a}#create{flex:0 0 auto}
-@media(max-width:880px){main{display:block}section{height:56dvh;min-height:400px}aside{max-height:none}header{gap:8px;padding:10px;font-size:15px}header button{max-width:38vw;overflow:hidden;text-overflow:ellipsis}article{left:16px;top:14px}nav{bottom:10px}footer{bottom:64px}h1{font-size:20px}}
+@media(max-width:880px){main{display:block}section{height:56dvh;min-height:400px}aside{max-height:none}header{gap:8px;padding:10px;font-size:15px}header button{max-width:38vw;overflow:hidden;text-overflow:ellipsis}article{left:16px;top:14px}nav{bottom:10px;gap:4px;padding:5px;max-width:calc(100% - 12px)}nav button{font-size:12px;padding:10px 7px}footer{bottom:64px}h1{font-size:20px}}
 </style>
 <header><strong><b>◩</b>NoHardware</strong><a href="bench.html" style="color:#baff64">Motor bench ↗</a><a href="classic.html" style="margin-left:0">2D</a><button id="account">Sign in</button></header>
 <main><section id="view"><article><small>Lab 01 / Pick &amp; place</small><h1>Move the cubes to the green pad</h1><span id="score">0 / 3 settled</span></article><footer id="hud">Loading 3D engine…</footer>
-<nav><button id="demo" class="go">▶ Play demo</button><button id="stop">■ Stop</button><button id="reset">↻ Reset</button></nav></section>
+<nav><button id="demo" class="go">▶ Play demo</button><button id="stop">■ Stop</button><button id="reset">↻ Reset</button><button id="shuffle">⤨ Shuffle</button><button id="standard" hidden>Standard</button></nav></section>
 <aside><h2>Tool position · cm</h2><div id="axes"></div><p>Y controls height. Drag to orbit, scroll to zoom.</p>
 <div class="row"><button id="grip">Grip</button><pre id="status" role="status">Ready</pre></div>
 <hr><h2>Python workspace</h2>
 <div class="row" id="files"><button id="import">↑ Import</button><button id="save">↓ .py</button><button id="json">↓ .json</button><button id="example">Example</button></div>
 <input hidden type="file" id="file" accept=".py,.csv,.json">
-<textarea id="code" spellcheck="false" aria-label="Python program" rows="10"># Move the three cubes
-for z in [-26, 0, 26]:
-    move(12, 32, z)
-    move(12, 5, z)
+<textarea id="code" spellcheck="false" aria-label="Python program" rows="12"># Move each cube to its own lane on the pad
+lanes = [-26, 0, 26]
+for (x, y, z), lane in zip(get_cubes(), lanes):
+    move(x, 32, z)
+    move(x, y, z)
     grip()
-    move(12, 32, z)
-    move(45, 32, z)
-    move(45, 8, z)
+    move(x, 32, z)
+    move(45, 32, lane)
+    move(45, 8, lane)
     release()
-    move(45, 32, z)</textarea>
+    move(45, 32, lane)</textarea>
 <div class="row"><button id="run" class="go">▶ Run Python</button><button id="store">Create profile</button></div>
 <div id="notice" role="status">Guest · Drop .py, .json or .csv here</div>
 <pre id="log"></pre>
 <details><summary>File formats &amp; controls</summary>
-<p>Import one file up to 256 KB. Review scripts before running. Run resets the scene and downloads Python on first use. Only run trusted code.</p>
-Python uses move(x,y,z), grip() and release(). CSV accepts one XYZ position or action per line. JSON accepts an exported script or a command array.
+<p>Import one file up to 256 KB. Review scripts before running. Run resets the scene to the current layout. Only run trusted code.</p>
+Python uses move(x,y,z), grip() and release(). get_cubes() returns the cube positions at the start of the run. get_pose() returns the tool position after the moves requested so far. CSV accepts one XYZ position or action per line. JSON accepts an exported script or a command array.
 <pre>CSV            JSON
 x,y,z          [[12,5,-26],
 12,5,-26        "grip"]
@@ -57,8 +58,8 @@ Coordinates in cm. Up to 500 commands. Downloads contain plaintext scripts.</det
 <p id="error" role="alert"></p>
 <div class="row"><button type="button" onclick="this.closest('dialog').close()">Cancel</button><button class="go" id="submit">Sign in</button></div>
 </form></dialog>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
 <script type="module" src="./workspace.mjs"></script>
 <script type="module">
-import('./lab.mjs').catch(e=>document.querySelector('#hud').textContent='3D unavailable • Check WebGL and CDN access. '+e.message)
+import('./lab.mjs').catch(e=>document.querySelector('#hud').textContent='3D unavailable • Check WebGL, and serve this folder over HTTP. '+e.message)
 </script></html>

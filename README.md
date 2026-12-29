@@ -1,14 +1,14 @@
 # NoHardware Robotics Sim
 
-Run a 3D pick-and-place experiment in a WebGL browser. Serve this directory with `python3 -m http.server 8000` and open http://localhost:8000. The 3D lab loads Three.js, cannon-es and Pyodide from jsDelivr. Classic 2D works offline.
+Run a 3D pick-and-place experiment in a WebGL browser. Serve this directory with `python3 -m http.server 8000` and open http://localhost:8000. Everything runs offline: Three.js, cannon-es, three-mesh-bvh and Pyodide are in `vendor/`.
 
-Select **Play demo** or **Run Python**. Both reset the experiment. Drag to orbit and scroll to zoom. To pick the orange cube manually, set X to 12, Y to 5 and Z to -26. Grip, raise Y to 32, move X to 45, lower Y to 8 and release. Reset restores lost cubes.
+Select **Play demo** or **Run Python**. Both reset the experiment. Drag to orbit and scroll to zoom. To pick the orange cube manually, set X to 12, Y to 5 and Z to -26. Grip, raise Y to 32, move X to 45, lower Y to 8 and release. Reset restores the current layout. Shuffle picks new random cube positions and Standard returns to the original ones. Play demo works on both.
 
-Python runs in a disposable worker with a 60-second timeout. Only run trusted code. Use move(x,y,z) in cm, grip() and release(). Up to 500 commands play after the program finishes. There is no live sensor feedback. Save exports a script for this simulator.
+Python runs in a disposable worker that loads in the background. Programs time out after 60 seconds, not counting loading. Only run trusted code. Use move(x,y,z) in cm, grip() and release(). get_cubes() returns the cube centres at the start of the run, and get_pose() returns the tool position after the moves requested so far. Up to 500 commands play after the program finishes, so there is no live sensor feedback. Errors name the program line. A missed grip stops playback and reports the command and line. Save exports a script for this simulator.
 
 The arm uses analytic inverse kinematics and kinematic links. Dynamic cubes interact with the table, links, fingers and each other at 120 simulation steps per second. Grip attaches a cube within 2 cm and holds it upright. This approximates grasping. The arm does not respond to contact forces or model motor torque, self-collision or pedestal collisions. Do not use these trajectories directly on hardware.
 
-Run `node test-motion.mjs` with Python 3 installed for pose and command tests. Run `node test.js` for classic tasks.
+Run `npm test` for all tests (Node 22+ and Python 3, nothing to install). `physics.mjs` holds the scene without rendering, so `test-physics.mjs` checks pushing, missed grips and 50 shuffled layouts on the same code as the lab. `robot.py` defines the Python robot commands.
 
 ## Motor bench
 
